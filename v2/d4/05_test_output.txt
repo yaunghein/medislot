@@ -1,0 +1,216 @@
+# Output of 04_two_session_test.sh on PostgreSQL 17, 15 Dec 2026 (times are Bangkok time).
+
+=== SETUP: test clinic, doctor, shift tomorrow 08:00-16:00, 25 patients
+   status   
+------------
+ setup done
+(1 row)
+
+
+=== TEST 1: two sessions book the SAME slot (10:00). Session A commits.
+    Expected: B waits until A commits, then B fails (exclusion constraint). Exactly 1 booking.
+[B]  B: start insert (A holds the slot) 
+[B] ------------------------------------
+[B]  22:36:20.704
+[B] (1 row)
+[B] 
+[B] ERROR:  conflicting key value violates exclusion constraint "appointments_no_double_booking"
+[B] DETAIL:  Key conflicts with existing key.
+[B]  B: insert finished 
+[B] --------------------
+[B]  22:36:22.690
+[B] (1 row)
+[B] 
+[A]    A: begin   
+[A] --------------
+[A]  22:36:19.674
+[A] (1 row)
+[A] 
+[A]  A: inserted, not committed yet; sleep 3 s 
+[A] -------------------------------------------
+[A]  22:36:19.682
+[A] (1 row)
+[A] 
+[A]  pg_sleep 
+[A] ----------
+[A]  
+[A] (1 row)
+[A] 
+[A]  A: committed 
+[A] --------------
+[A]  22:36:22.689
+[A] (1 row)
+[A] 
+ active_bookings_at_1000 
+-------------------------
+                       1
+(1 row)
+
+
+=== TEST 2: two sessions book the SAME slot (11:00). Session A rolls back (for example, the patient leaves the desk).
+    Expected: B waits, then B SUCCEEDS. Exactly 1 booking (from B).
+[A]  A: inserted, not committed yet; sleep 3 s 
+[A] -------------------------------------------
+[A]  22:36:22.820
+[A] (1 row)
+[A] 
+[A]  pg_sleep 
+[A] ----------
+[A]  
+[A] (1 row)
+[A] 
+[A]  A: rolled back 
+[A] ----------------
+[A]  22:36:25.828
+[A] (1 row)
+[A] 
+[B]  B: start insert 
+[B] -----------------
+[B]  22:36:23.825
+[B] (1 row)
+[B] 
+[B]  B: insert finished 
+[B] --------------------
+[B]  22:36:25.831
+[B] (1 row)
+[B] 
+ active_bookings_at_1100 
+-------------------------
+                       1
+(1 row)
+
+   booked_patient   
+--------------------
+ d4-p4@test.example
+(1 row)
+
+
+=== TEST 3: PARTIAL overlap at the same moment: A books a procedure 12:00-13:00, B a consultation at 12:30.
+    Expected: B waits, then fails. A UNIQUE (doctor_id, starts_at) does not stop this; EXCLUDE does.
+[A]  A: procedure 12:00-13:00 inserted; sleep 3 s 
+[A] ----------------------------------------------
+[A]  22:36:25.955
+[A] (1 row)
+[A] 
+[A]  pg_sleep 
+[A] ----------
+[A]  
+[A] (1 row)
+[A] 
+[A]  A: committed 
+[A] --------------
+[A]  22:36:28.961
+[A] (1 row)
+[A] 
+[B]  B: start insert 12:30 
+[B] -----------------------
+[B]  22:36:26.991
+[B] (1 row)
+[B] 
+[B] ERROR:  conflicting key value violates exclusion constraint "appointments_no_double_booking"
+[B] DETAIL:  Key conflicts with existing key.
+[B]  B: insert finished 
+[B] --------------------
+[B]  22:36:28.962
+[B] (1 row)
+[B] 
+ active_bookings_at_1230 
+-------------------------
+                       1
+(1 row)
+
+
+=== TEST 4: 20 sessions book the SAME slot (14:00) at the same moment (no sleep).
+    Expected: exactly 1 success and 19 errors.
+sessions with success: 1
+sessions with error:   19
+  19 ERROR:  conflicting key value violates exclusion constraint "appointments_no_double_booking"
+ active_bookings_at_1400 
+-------------------------
+                       1
+(1 row)
+
+
+=== TEST 5: WHY an application check is not enough. A table WITHOUT the EXCLUDE constraint.
+    Each session: 1) SELECT: is the slot free?  2) wait 1 s  3) INSERT. Both sessions see 'free'.
+    Expected: 2 bookings for one slot (double booking). This is what the constraint prevents.
+[B]    step   | slot_is_free 
+[B] ----------+--------------
+[B]  B: free? | t
+[B] (1 row)
+[B] 
+[B]  pg_sleep 
+[B] ----------
+[B]  
+[B] (1 row)
+[B] 
+[B]     B: end    
+[B] --------------
+[B]  22:36:30.314
+[B] (1 row)
+[B] 
+[A]    step   | slot_is_free 
+[A] ----------+--------------
+[A]  A: free? | t
+[A] (1 row)
+[A] 
+[A]  pg_sleep 
+[A] ----------
+[A]  
+[A] (1 row)
+[A] 
+[A]     A: end    
+[A] --------------
+[A]  22:36:30.314
+[A] (1 row)
+[A] 
+ bookings_for_one_slot 
+-----------------------
+                     2
+(1 row)
+
+
+=== TEST 6: the same check-then-insert, but with SERIALIZABLE isolation.
+    Expected: one session fails with a serialization error. This also works, but each caller must retry.
+[A]    step   | slot_is_free 
+[A] ----------+--------------
+[A]  A: free? | t
+[A] (1 row)
+[A] 
+[A]  pg_sleep 
+[A] ----------
+[A]  
+[A] (1 row)
+[A] 
+[A]     A: end    
+[A] --------------
+[A]  22:36:31.427
+[A] (1 row)
+[A] 
+[B]    step   | slot_is_free 
+[B] ----------+--------------
+[B]  B: free? | t
+[B] (1 row)
+[B] 
+[B]  pg_sleep 
+[B] ----------
+[B]  
+[B] (1 row)
+[B] 
+[B] ERROR:  could not serialize access due to read/write dependencies among transactions
+[B] DETAIL:  Reason code: Canceled on identification as a pivot, during commit attempt.
+[B] HINT:  The transaction might succeed if retried.
+[B]     B: end    
+[B] --------------
+[B]  22:36:31.426
+[B] (1 row)
+[B] 
+ bookings_for_one_slot 
+-----------------------
+                     1
+(1 row)
+
+
+=== CLEANUP
+NOTICE:  drop cascades to table d4_naive.bookings
+done

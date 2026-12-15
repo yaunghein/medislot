@@ -1,0 +1,12 @@
+# secrets: never commit connection strings, passwords or keys (S11)
+.env
+.env.*
+*.pem
+*.key
+secrets*
+# local / OS files
+.DS_Store
+__MACOSX/
+*.swp
+.vscode/
+.idea/
