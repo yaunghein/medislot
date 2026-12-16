@@ -46,5 +46,5 @@ Some columns are also keys: `license_no`, `db_user`, `lower(email)`, `type_code`
 ## 5. Data that we do not store
 
 - **Opening hours.** The shifts show when a clinic works. Refer to `../d1/04_assumptions.md`.
-- **Totals** (revenue, no-show rate, counts). The D3 queries calculate them. The data is small (~400 new rows each day), so the calculation is fast.
+- **Totals** (revenue, no-show rate, counts). The D3 queries calculate them. The data is small (~400 new rows each weekday), so the calculation is fast.
 - **A separate table for visits.** A visit is an appointment with the status `completed`.

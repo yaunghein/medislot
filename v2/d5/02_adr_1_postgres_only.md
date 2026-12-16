@@ -10,9 +10,9 @@ Do we need a second data store? The numbers are small: 0.06 writes and 0.2 reads
 
 | Option | Pros | Cons |
 |---|---|---|
-| **1. PostgreSQL only** | One system to secure, back up and monitor. The `EXCLUDE` constraint and RLS protect all data. D3: all 8 queries take ≤ 50 ms | The reports share the server with the bookings |
-| 2. + Redis cache for free slots | Lookups in less than 1 ms | Not necessary: Q1 already takes ~6 ms, and we need 0.2 calls each second. Old cache data shows a booked slot as free. The cache needs invalidation on each booking and cancellation |
-| 3. + DuckDB for the reports (nightly copy) | Fast scans of many rows (S09 lab: DuckDB scans 3 million orders in a Parquet file) | We have ~150,000 rows each year. Q5 takes 50 ms in PostgreSQL. A nightly job to operate. A copy of patient data outside RLS |
+| **1. PostgreSQL only** | One system to secure, back up and monitor. The `EXCLUDE` constraint and RLS protect all data. D3: all 8 queries take ≤ 150 ms on the seed with 182,147 appointments | The reports share the server with the bookings |
+| 2. + Redis cache for free slots | Lookups in less than 1 ms | Not necessary: Q1 already takes ~1 ms (~13 ms for the first call in a new session), and we need 0.2 calls each second. Old cache data shows a booked slot as free. The cache needs invalidation on each booking and cancellation |
+| 3. + DuckDB for the reports (nightly copy) | Fast scans of many rows (S09 lab: DuckDB scans 3 million orders in a Parquet file) | We have ~115,000 rows each year. Q5 takes ~140 ms in PostgreSQL on 18 months of data. A nightly job to operate. A copy of patient data outside RLS |
 | 4. + Document store (MongoDB) or `JSONB` for the notes | Flexible structure | The notes are free text. A `TEXT` column is sufficient. RLS on a second database is a second security system |
 
 ## Decision

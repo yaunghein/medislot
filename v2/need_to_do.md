@@ -56,7 +56,7 @@ Each member speaks for about 7–8 minutes. In the individual questions, each me
 | The trigger functions have a fixed `search_path` | D2 schema | Without it, a real application cannot book (D6 entry 13) |
 | Q4 groups by weekday and hour | D1, D3 | Without the weekday, the query cannot show the Monday peak |
 | Q8 counts only completed visits | D1, D3 | D1 defines a visit as a completed appointment |
-| Size estimate ~0.3 GB each year (v1: 60 MB) | D1, D5 | v1 did not include the medical notes |
+| Size estimate ~0.25 GB each year (v1: 60 MB) | D1, D5 | v1 did not include the medical notes. ~400 appointments each weekday, ~80 each weekend day (~115,000 each year) |
 | ~30 shifts each day (v1: ~60) | D1 | The seed makes ~25 each day |
 | New numbers: response time targets, 5-year retention, PDPA | D1 | These are our assumptions. We must agree with them |
 
@@ -65,8 +65,8 @@ Each member speaks for about 7–8 minutes. In the individual questions, each me
 ### The seed data depends on the date
 
 - `d3/02_seed.sql` makes dates relative to the day of the run. So the numbers change from day to day.
-- The numbers in our documents are from **15 Dec 2026**. On a different day, the results are similar, but not equal.
-- **On the morning of the defence:** run `d2/04_schema.sql`, `d3/02_seed.sql`, `d3/06_indexes.sql`. Then run `d2/09_schema_tests.sql` (must show 79 passed, 0 failed) and `d3/03_queries.sql` (all 8 checks must be `ok = t`).
+- The numbers in our documents are from **16 Dec 2026** (`busy_knob = 2.6`, 182,147 appointments). On a different day, the results are similar, but not equal.
+- **On the morning of the defence:** run `d2/04_schema.sql`, `d3/02_seed.sql`, `d3/06_indexes.sql`. The seed now takes ~2 minutes (longer on the Supabase free plan). On Supabase, run `SET statement_timeout = 0;` first in the same session. Then run `d2/09_schema_tests.sql` (must show 79 passed, 0 failed) and `d3/03_queries.sql` (all 8 checks must be `ok = t`).
 
 ### The live demo of the critical write
 

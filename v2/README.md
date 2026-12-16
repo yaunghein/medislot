@@ -31,7 +31,7 @@ Use PostgreSQL 14 or later. Run each file as the database owner (`postgres`).
 |---|---|---|
 | 1 | `d2/04_schema.sql` | No errors. 9 tables, 4 `EXCLUDE` constraints, 20 RLS policies |
 | 2 | `d2/09_schema_tests.sql` | `79 passed, 0 failed` |
-| 3 | `d3/02_seed.sql` | ~45,000 appointments. The last table shows a count for each scenario |
+| 3 | `d3/02_seed.sql` | ~180,000 appointments (~400 each weekday, as in D1). It takes about 2 minutes. The last table shows a count for each scenario |
 | 4 | `d3/06_indexes.sql` | 3 indexes |
 | 5 | `d3/03_queries.sql` | 8 answers. All 8 checks return `ok = t` |
 | 6 | `d4/04_two_session_test.sh` | Test 4: 1 success, 19 errors |

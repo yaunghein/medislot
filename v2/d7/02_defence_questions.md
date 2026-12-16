@@ -5,7 +5,7 @@ Each member can get a question about **each part** of the project. Practise thes
 ## Requirements (D1)
 
 1. **How did you get 0.02 writes each second?**
-   400 bookings each day. The busiest hour has 15% of them = 60 bookings. 60 ÷ 3,600 seconds = 0.017 ≈ 0.02. (`d1/03`)
+   400 bookings each weekday (the busiest hour is on a weekday). The busiest hour has 15% of them = 60 bookings. 60 ÷ 3,600 seconds = 0.017 ≈ 0.02. (`d1/03`)
 2. **What must never happen?**
    Two patients in the same time of one doctor. A note read by the wrong person. A note edited by a person who is not the author. A visit charged two times. Deleted data. (`d1/01`)
 3. **What is a "real cancellation"?**
@@ -31,17 +31,17 @@ Each member can get a question about **each part** of the project. Practise thes
 ## Queries and performance (D3)
 
 11. **How do you know that your query results are correct?**
-    Each question has a check query with a different method. All 8 return `ok = t`. We also checked by hand, for example Q1: 40 possible times − 5 blocked = 35 free slots. (`d3/04`)
+    Each question has a check query with a different method. All 8 return `ok = t`. We also checked by hand, for example Q1: 32 possible times − 15 blocked = 17 free slots. (`d3/04`)
 12. **Why `LEFT JOIN` in Q7?**
-    Patients without appointments have no row in `appointments`. An `INNER JOIN` loses them: 439 patients in our data.
+    Patients without appointments have no row in `appointments`. An `INNER JOIN` loses them: 293 patients in our data.
 13. **Why Bangkok time in GROUP BY?**
-    A payment at 01:30 on 1 March in Bangkok is on 28 February in UTC. 139 payments are in a different month in UTC.
+    A payment at 01:30 on 1 March in Bangkok is on 28 February in UTC. 480 payments are in a different month in UTC.
 14. **Why did Q1 not get faster with the new index?**
-    The `EXCLUDE` constraint already made a GiST index, and Q1 used it. The new index stops the scan of all 541 shifts of the doctor. The gain is small now, but the number of shifts grows each month. (`d3/07`)
+    The `EXCLUDE` constraint already made a GiST index, and Q1 used it. The new index stops the scan of all 542 shifts of the doctor. The gain is small now, but the number of shifts grows each month. (`d3/07`)
 15. **What does an index cost?**
-    Disk space (2.5 MB) and a little time for each insert. We have 0.02 inserts each second, so the cost is very small.
+    Disk space (~9 MB) and a little time for each insert. We have 0.02 inserts each second, so the cost is very small.
 16. **Why no index for the reports?**
-    Reports read most rows of a period. A sequential scan is fast for this. The slowest report takes 50 ms.
+    Reports read most rows of a period. A sequential scan is fast for this. The slowest report takes ~150 ms (target < 5 s).
 
 ## Critical write (D4)
 
@@ -59,9 +59,9 @@ Each member can get a question about **each part** of the project. Practise thes
 ## Architecture and security (D5, twist)
 
 22. **Why no Redis?**
-    0.2 lookups each second, and Q1 takes ~6 ms. A cache can show a booked slot as free. Revisit at ~1,000 lookups each second. (`d5/02`)
+    0.2 lookups each second, and Q1 takes ~1 ms. A cache can show a booked slot as free. Revisit at ~1,000 lookups each second. (`d5/02`)
 23. **Why no DuckDB?**
-    ~150,000 rows each year. The slowest report takes 50 ms. A copy for analytics is a copy of patient data outside RLS.
+    ~115,000 rows each year. The slowest report takes ~150 ms. A copy for analytics is a copy of patient data outside RLS.
 24. **How does the database know which doctor is logged in?**
     Each doctor has a PostgreSQL role. `current_doctor_id()` finds the doctor where `db_user = current_user`. PostgreSQL sets `current_user` at login. (`d2/08`)
 25. **Who can read a note?**

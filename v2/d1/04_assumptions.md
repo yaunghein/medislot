@@ -74,7 +74,7 @@ The brief does not give all the facts. This file lists the facts that we decided
 
 ## 6. Numbers
 
-1. ~400 appointments each day. ~25 doctors work each day.
+1. ~400 appointments each weekday. ~25 doctors work each weekday. At weekends there are ~80 appointments each day: each doctor works on Saturday every 2 weeks, 2 clinics open on Sundays, and weekend shifts are 4 hours (09:00–13:00).
 2. The busiest hour (Monday 08:00–09:00) has 15% of the activity of the day.
 3. A patient does ~10 free-slot lookups for each booking.
 4. Type mix: 60% consultation, 30% check-up, 10% procedure.

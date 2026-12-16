@@ -16,22 +16,24 @@ This file shows how we calculated each number in `01_requirements.md`. It also s
 
 ## 2. Rows per day
 
-| Table | Calculation | Rows each day | Rows each year |
-|---|---|---|---|
-| `appointments` (main table) | Assumption: ~400 | ~400 | ~150,000 |
-| `shifts` | ~25 doctors work each day, some with 2 shifts | ~30 | ~11,000 |
-| `payments` | 82% of 400 = ~330 paid, + ~3% failed attempts, + ~1% refunds | ~345 | ~125,000 |
-| `medical_notes` | ~1 note for each completed visit | ~330 | ~120,000 |
-| `medical_note_versions` | ~4% of notes are edited | ~15 | ~5,000 |
-| `patients` | New registrations | ~15 | ~5,000 |
+Clinics are less busy at weekends (`04_assumptions.md`). So we calculate a weekday and a weekend day separately. One week = 5 weekdays + 2 weekend days.
 
-**Check against capacity:** 400 appointments ÷ ~25 doctors at work = ~16 appointments for each doctor each day. The average length is 0.6 × 15 + 0.3 × 30 + 0.1 × 60 = 24 minutes. 16 × 24 = 384 minutes = 6.4 hours of an 8-hour shift. This is ~80% of the doctor's time. The number is high but possible for a busy private clinic.
+| Table | Calculation | Rows each weekday | Rows each weekend day | Rows each year |
+|---|---|---|---|---|
+| `appointments` (main table) | Assumption: ~400 each weekday, ~80 each weekend day. 400 × 5 + 80 × 2 = ~2,200 each week × 52 | ~400 | ~80 | ~115,000 |
+| `shifts` | ~25 doctors work each weekday, some with 2 shifts. Few shifts at weekends | ~30 | ~8 | ~9,000 |
+| `payments` | 82% of the appointments are paid, + ~3% failed attempts, + ~1% refunds | ~345 | ~70 | ~100,000 |
+| `medical_notes` | ~1 note for each completed visit | ~330 | ~65 | ~95,000 |
+| `medical_note_versions` | ~4% of notes are edited | ~15 | ~3 | ~4,000 |
+| `patients` | New registrations | ~15 | ~15 | ~5,000 |
+
+**Check against capacity (a weekday):** 400 appointments ÷ ~25 doctors at work = ~16 appointments for each doctor each day. The average length is 0.6 × 15 + 0.3 × 30 + 0.1 × 60 = 24 minutes. 16 × 24 = 384 minutes = 6.4 hours of an 8-hour shift. This is ~80% of the doctor's time. The number is high but possible for a busy private clinic.
 
 ## 3. Peak writes and reads
 
-Assumption: the busiest hour (Monday 08:00–09:00) has 15% of the day's activity.
+Assumption: the busiest hour (Monday 08:00–09:00) has 15% of the day's activity. A weekday has the most activity, so we use a weekday (~400 appointments).
 
-| Operation | Each day | Busiest hour | Each second (peak) |
+| Operation | Each weekday | Busiest hour | Each second (peak) |
 |---|---|---|---|
 | New bookings (`INSERT appointments`) | ~400 | 0.15 × 400 = **~60** | 60 ÷ 3,600 = **~0.02** |
 | All writes (bookings, status changes, payments, notes, shifts) | ~400 + 400 + 345 + 345 + 30 = ~1,520 | ~230 | ~0.06 |
@@ -54,13 +56,13 @@ Assumption: the busiest hour (Monday 08:00–09:00) has 15% of the day's activit
 
 | Table | Calculation | Each year |
 |---|---|---|
-| `appointments` | 150,000 × ~200 bytes × 2 (indexes) | ~60 MB |
-| `medical_notes` + versions | 125,000 × ~1 KB (free text) | ~125 MB |
-| `payments` | 125,000 × ~100 bytes × 2 (indexes) | ~25 MB |
+| `appointments` | 115,000 × ~200 bytes × 2 (indexes) | ~45 MB |
+| `medical_notes` + versions | ~100,000 × ~1 KB (free text) | ~100 MB |
+| `payments` | 100,000 × ~100 bytes × 2 (indexes) | ~20 MB |
 | Other tables | patients, shifts, clinics, doctors | ~10 MB |
-| Total (+ ~30% for PostgreSQL overhead) | ~220 MB × 1.3 | **~0.3 GB** |
+| Total (+ ~30% for PostgreSQL overhead) | ~175 MB × 1.3 | **~0.25 GB** |
 
-After 5 years: **~1.5 GB**. This size fits in memory on a small server.
+After 5 years: **~1.2 GB**. This size fits in memory on a small server.
 
 **What this controls:** no partitions and no archive store. A full restore takes minutes (D5 ADR-2).
 
@@ -96,7 +98,7 @@ After 5 years: **~1.5 GB**. This size fits in memory on a small server.
 
 ## 9. Seed data compared to the real system
 
-The D3 seed data has ~80 appointments each day (~45,000 rows in 18 months). This is 1/5 of the real number. It is more than the minimum of 1,000 rows in the brief. To test at the real size, increase `busy_knob` in `seed.sql`.
+The D3 seed data has ~400 appointments each weekday and ~80 each weekend day (~180,000 rows in 18 months). This is the same as D1. It is much more than the minimum of 1,000 rows in the brief. So the D3 queries and the `EXPLAIN` plans run on data of the real size. The value `busy_knob = 2.6` in `../d3/02_seed.sql` controls the size.
 
 ## 10. When we must look at the design again
 

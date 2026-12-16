@@ -71,8 +71,8 @@ The calculations are in `03_numbers_and_calculations.md`.
 
 | Need | Number | It controls |
 |---|---|---|
-| Rows per day (main table) | ~400 appointments (~150,000 each year) | One PostgreSQL server is enough (D5 ADR-1) |
-| Size | ~0.3 GB each year, ~1.5 GB after 5 years | No partitions, no archive store |
+| Rows per day (main table) | ~400 appointments each weekday, ~80 each weekend day (~115,000 each year) | One PostgreSQL server is enough (D5 ADR-1) |
+| Size | ~0.25 GB each year, ~1.2 GB after 5 years | No partitions, no archive store |
 | Peak writes | ~60 bookings in the busiest hour (Mon 08:00–09:00), ≈ 0.02 per second | No queue. The `EXCLUDE` constraint is sufficient (D4) |
 | Peak reads | ~600 free-slot lookups in the busiest hour, ≈ 0.2 per second | No cache. Indexes for Q1 and Q2 (D3) |
 | Response time (95% of calls) | Free slots < 200 ms; booking < 500 ms; reports < 5 s | Indexes, `EXPLAIN ANALYZE` (D3) |

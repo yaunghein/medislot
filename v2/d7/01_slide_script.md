@@ -9,7 +9,7 @@ This is a draft for the slides and for what each speaker says. We make the real 
 
 ## Before the defence (checklist)
 
-1. Run `d2/04_schema.sql`, `d3/02_seed.sql` and `d3/06_indexes.sql` on the demo database **on the morning of the defence**. The seed uses dates relative to today.
+1. Run `d2/04_schema.sql`, `d3/02_seed.sql` and `d3/06_indexes.sql` on the demo database **on the morning of the defence**. The seed uses dates relative to today. The seed takes ~2 minutes. On Supabase, run `SET statement_timeout = 0;` first in the same session.
 2. Run `d2/09_schema_tests.sql`: the result must be `79 passed, 0 failed`.
 3. Run `d3/03_queries.sql`: all 8 checks must be `ok = t`.
 4. Open DBeaver with 2 SQL editors on **separate connections**, both in **manual commit** mode (refer to `d4/03_two_session_live_demo.sql`).
@@ -39,12 +39,12 @@ This is a draft for the slides and for what each speaker says. We make the real 
 
 | Number | Decision |
 |---|---|
-| ~400 bookings each day, 0.02 writes each second at the peak | PostgreSQL alone (ADR-1) |
-| ~0.3 GB each year | No partitions, fast restore |
+| ~400 bookings each weekday, 0.02 writes each second at the peak | PostgreSQL alone (ADR-1) |
+| ~0.25 GB each year | No partitions, fast restore |
 | Free slots: real time | No cache |
 | RPO 5 min, RTO 1 hour | Base backup + WAL every 5 minutes |
 
-**Say:** "Our numbers are small. 400 bookings each day is 0.02 writes each second. These numbers control our decisions. For example, we do not need a cache or a second database."
+**Say:** "Our numbers are small. 400 bookings each weekday is 0.02 writes each second. These numbers control our decisions. For example, we do not need a cache or a second database."
 
 ## Slide 4. The schema (Speaker 2, 1:30)
 
@@ -85,11 +85,11 @@ This is a draft for the slides and for what each speaker says. We make the real 
 **On the slide:** "Live demo", and the list: Q1, Q7, a check query.
 
 **Do (in DBeaver):**
-1. Q1: `SELECT * FROM free_slots(7, (now() AT TIME ZONE 'Asia/Bangkok')::date + 2, 'consultation');` → show the free times at 2 clinics. (Do not use `current_date`: on a server in UTC, it can be one day before the Bangkok date.)
-2. Q7 (inactive patients) → 1,468 patients. "We use LEFT JOIN. An INNER JOIN loses the 439 patients who never booked."
+1. Q1: `SELECT * FROM free_slots(7, (now() AT TIME ZONE 'Asia/Bangkok')::date + 2, 'consultation');` → show the free times and the clinic of each shift. (Do not use `current_date`: on a server in UTC, it can be one day before the Bangkok date.)
+2. Q7 (inactive patients) → ~1,300 patients (1,315 on 16 Dec). "We use LEFT JOIN. An INNER JOIN loses the ~290 patients who never booked."
 3. Q7-check → `ok = t`. "Each question has a second query with a different method. All 8 checks are true."
 
-**Say:** "All times are in UTC in the database. The queries use Bangkok time. For example, insurance pays at night, so 139 payments are in a different month in UTC."
+**Say:** "All times are in UTC in the database. The queries use Bangkok time. For example, insurance pays at night, so 480 payments are in a different month in UTC."
 
 ## Slide 8. Indexes: before and after (Speaker 3, 1:00)
 
@@ -97,14 +97,14 @@ This is a draft for the slides and for what each speaker says. We make the real 
 
 | Query | Before | After |
 |---|---|---|
-| Q2 patient visits | Seq scan, 44,722 rows removed, 3.6 ms | Index scan, 0.12 ms |
-| Q2 at 5× data | 8.7 ms | 0.22 ms |
-| Q1 free slots | 541 shifts read | 2 shifts read |
+| Q2 patient visits (182,147 appointments) | Seq scan, 182,115 rows removed, 10.7 ms | Index scan, 0.12 ms |
+| Q2 at 1/4 of the data (44,738 appointments) | 3.1 ms | 0.07 ms |
+| Q1 free slots | 542 shifts read | 1 shift read |
 
 **Say:**
-- "Q2 read all appointments to find 10 rows. With the index, it reads only the rows of the patient. The time does not grow with the table."
+- "Q2 read all appointments to find 32 rows. With the index, it reads only the rows of the patient. The time does not grow with the table."
 - "Q1 was already fast. The EXCLUDE constraint made a GiST index, and Q1 already used it."
-- "The cost: 2.5 MB of disk space and a few microseconds for each insert. We have 0.02 inserts each second."
+- "The cost: ~9 MB of disk space and a few microseconds for each insert. We have 0.02 inserts each second."
 
 ## Slide 9. The critical write (Speaker 4, 1:00)
 
@@ -140,7 +140,7 @@ This is a draft for the slides and for what each speaker says. We make the real 
 ## Slide 12. Architecture decision and AI use (Speaker 3 or 4, 1:30)
 
 **On the slide:**
-- "ADR-1: PostgreSQL alone." Options: + Redis, + DuckDB, + MongoDB. "Not needed: Q1 takes 6 ms at 0.2 calls each second. The slowest report takes 50 ms."
+- "ADR-1: PostgreSQL alone." Options: + Redis, + DuckDB, + MongoDB. "Not needed: Q1 takes ~1 ms at 0.2 calls each second. The slowest report takes ~150 ms."
 - "Revisit when: reports make bookings slower, or ~1,000 lookups each second."
 - "AI log: 17 entries. Example: the D4 test found that the triggers worked only with `SET search_path`."
 

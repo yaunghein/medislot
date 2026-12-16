@@ -2,13 +2,13 @@
 -- MediSlot seed data (D3)
 --
 -- Run this file AFTER ../d2/04_schema.sql, as the owner of the medislot schema
--- (postgres on a local server or on Supabase). It takes about 20 seconds.
+-- (postgres on a local server or on Supabase). It takes about 2 minutes.
 -- It is ONE transaction. If a step fails, the database keeps no data from this file.
 -- It empties the tables first, so you can run it again at any time.
 --
 -- WHAT IT MAKES
 --   6 clinics, 31 doctors (each doctor has a database role), 9,000 patients,
---   ~18 months of shifts in the past + 30 days in the future, ~45,000 appointments,
+--   ~18 months of shifts in the past + 30 days in the future, ~180,000 appointments,
 --   payments for completed visits, medical notes with edit history.
 --
 -- THE DATES DEPEND ON TODAY
@@ -36,8 +36,10 @@
 --   Q3 no-show rate : different for each clinic, doctor, lead time and type. One
 --                     doctor joined 8 months ago, one left 2.5 months ago, one
 --                     starts next week (no history yet)
---   Q4 busy hours   : Monday 08:00-09:00 is the peak (as in D1). A second peak
---                     after work, 17:00-19:00. Few appointments early in the afternoon
+--   Q4 busy hours   : Monday is the busiest day. The hour weights put the peak at
+--                     08:00-09:00 and 17:00-19:00. But at busy_knob = 2.6 the doctors
+--                     are nearly full on weekdays, so the busiest hours in the data are
+--                     when 2 shifts overlap (12:00-16:00)
 --   Q5 revenue      : list prices went up ~11 months ago. Older bookings keep the
 --                     old price. Failed card attempts. Refunds (some in a later
 --                     month). Insurance pays at night (01:00-03:00 Bangkok = the
@@ -78,7 +80,7 @@ SELECT now()                                                     AS t_now,
        -- list prices went up on the first day of the month, ~11 months ago
        (date_trunc('month', (now() AT TIME ZONE 'Asia/Bangkok')::date - interval '11 months')::date
           + time '00:00') AT TIME ZONE 'Asia/Bangkok'            AS price_change_at,
-       0.33::float8                                              AS busy_knob;   -- increase for more appointments
+       2.6::float8                                               AS busy_knob;   -- ~400 appointments each weekday (D1)
 
 -- old list prices, valid before price_change_at (the prices of today are in appointment_types)
 CREATE TEMP TABLE old_prices ON COMMIT DROP AS
