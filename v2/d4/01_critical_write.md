@@ -8,7 +8,7 @@ Read the D4 files in this order:
 |---|---|
 | `01_critical_write.md` | This file: the solution, the options, and the test results |
 | `02_critical_write.sql` | The critical write (one `INSERT`), with the error codes for the application |
-| `03_two_session_live_demo.sql` | The two-session test, step by step, for the live demo in DBeaver |
+| `03_two_session_live_demo.sql` | The two-session test, step by step, for the live demo in DBeaver: two patients (4208 and 204) book the same slot in the patient app |
 | `04_two_session_test.sh` | The automatic test: 6 tests with real, separate database sessions at the same time |
 | `05_test_output.txt` | The output of the automatic test |
 
