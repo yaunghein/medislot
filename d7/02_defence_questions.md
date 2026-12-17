@@ -74,49 +74,47 @@ Each member can get a question about **each part** of the project. Practise thes
 ## AI use (D6)
 
 28. **Give one AI mistake that you found.**
-    The AI-written triggers worked only with `SET search_path TO medislot`. Our D4 concurrency test connects as a real application, and all 20 sessions failed. We fixed it and added 2 tests. (`d6/01`, entry 13)
-29. **How do you know that your tests are not always green?**
-    We removed the double-booking constraint: 5 tests failed. We ran the tests on the old schema: 5 tests failed.
-30. **Why is your text in Simplified Technical English?**
+    The AI-written triggers worked only with `SET search_path TO medislot`. Our D4 concurrency test connects as a real application, and all sessions failed. We fixed it. (`d6/01`, entry 13)
+29. **Why is your text in Simplified Technical English?**
     Short sentences and simple words are easy to read and to say aloud. Each member must explain all of the project. (`d6/01`, entry 10)
 
 ## More questions (added 16 Dec)
 
 ### Data and backups
 
-31. **D1 says ~400 each day. Why does the seed have ~425?**
+30. **D1 says ~400 each day. Why does the seed have ~425?**
     On past weekdays the seed has ~425 appointments (~385 that are not cancelled). This is near D1. Days in the future have fewer appointments (~105 each weekday), because they are not fully booked yet, as in a real clinic. At weekends: ~80. (`d3/01`, section 4)
-32. **Why a base backup and not `pg_dump`?**
+31. **Why a base backup and not `pg_dump`?**
     PostgreSQL can replay WAL only on a physical copy of the database files (`pg_basebackup`). A `pg_dump` file is SQL. We cannot replay WAL on it, so we can restore only to the time of the dump. (`d5/D5_adr.md`, ADR-2)
-33. **Why not archive the WAL every second?**
+32. **Why not archive the WAL every second?**
     Each WAL file is 16 MB. One file each second = 86,400 files ≈ 1.4 TB each day, nearly empty. At the peak we write ~1 booking each minute. Every 5 minutes loses ≤ ~5 bookings (≤ 1 at each clinic). A hot standby gives ~1 second, but it is a second server for all hours. (ADR-2)
-34. **What happens if the database is down for 10 minutes?**
+33. **What happens if the database is down for 10 minutes?**
     ~10 bookings and ~100 free-slot lookups fail. The patient app cannot show or book. Reception writes the bookings on paper (1–2 at each clinic). Patients in the clinic are still treated, and payments are entered later. Half a day is not possible, so RTO ≤ 1 hour. (`d5/D5_adr.md`, numbers)
-35. **How much does your backup cost?**
+34. **How much does your backup cost?**
     Worst case: 144 WAL files each day (one each 5 minutes, 12 open hours) × 16 MB ≈ 2.3 GB × 7 days ≈ 16 GB, plus 7 base backups ≈ 8 GB. ~25 GB × $0.023 each GB each month (Amazon S3 Standard) ≈ $0.60 each month. We keep 7 days of WAL, so we can restore any minute of the last 7 days. Each night we delete the oldest backup, so the storage does not grow. (ADR-2)
 
 ### Design and security
 
-36. **`free_slots()` is `SECURITY DEFINER`. Is this not dangerous?**
+35. **`free_slots()` is `SECURITY DEFINER`. Is this not dangerous?**
     The patient app sees only its own appointments (RLS). To find free times, the function must read all appointments of the doctor, so it runs with the rights of the owner. It returns only times and the clinic, never a patient or a name. `SET search_path = medislot, public` stops an attacker who makes a fake table in a different schema. Only 3 roles can execute it (`REVOKE … FROM PUBLIC`). (`d2/04`)
-37. **Can a patient book two doctors at the same time?**
+36. **Can a patient book two doctors at the same time?**
     No. A second `EXCLUDE` constraint (`appointments_no_patient_overlap`) does the same check for `patient_id`. Q1 does not remove these times from the list (Q1 has no patient input), but the booking fails. (`d1/01`, business rule 2)
-38. **Why do you not have a table for rooms?**
+37. **Why do you not have a table for rooms?**
     The case and the 8 questions do not use rooms. In a general practice clinic, a procedure is in the room of the doctor. To add rooms: a `rooms` table, `room_id` in `appointments`, and a third `EXCLUDE` on room + time. The same pattern as the doctor. (`d1/04`)
-39. **The patient app sets `app.patient_id`. Can the app lie?**
+38. **The patient app sets `app.patient_id`. Can the app lie?**
     Yes. We trust the application for patients: it sets the ID after the patient logs in. This is a limit, and we say it. The application has only the rights of `patient_app_role` (no notes of other patients through RLS, no prices, no deletes). Doctors are different: each doctor has a real database role, so a doctor cannot act as a different doctor. (`d2/08`)
-40. **Why a payments table (a ledger), and not a "paid" column?**
+39. **Why a payments table (a ledger), and not a "paid" column?**
     One visit can have a failed card attempt, then a payment, then a refund, maybe in a different month. A column keeps only the last state. Q5 needs the month of the money (paid minus refunded), not the month of the visit. Partial unique indexes stop "paid twice" and "refunded twice". (`d2/05`)
-41. **Nobody has `DELETE`. What about the PDPA right to erasure?**
+40. **Nobody has `DELETE`. What about the PDPA right to erasure?**
     Medical history and the audit trail must stay, so no daily role can delete. An erasure request is an administrator process: the owner anonymises the patient row (name, phone, email) and keeps the appointments for the medical record and the law. This is outside the daily roles. Also, the backups keep old data for 7 days. (This is a limit. We say it.)
-42. **Why the composite foreign key `(shift_id, doctor_id)`?**
+41. **Why the composite foreign key `(shift_id, doctor_id)`?**
     `appointments` keeps a copy of `doctor_id` for the `EXCLUDE` constraint. The composite foreign key makes sure that the copy is always the doctor of the shift. Without it, an appointment can be in Dr A's shift but block Dr B's time. (`d2/07`)
-43. **Why does the 15-minute grid work in UTC?**
+42. **Why does the 15-minute grid work in UTC?**
     The `CHECK` tests `epoch % 900 = 0` in UTC. Bangkok is UTC+7, a whole number of hours, so 10:15 in Bangkok is also on the 15-minute grid in UTC. (`d2/04`, comment at the constraint)
 
 ### Queries and the migration
 
-44. **Q4 uses `rank()`. What happens with a tie?**
+43. **Q4 uses `rank()`. What happens with a tie?**
     Hours with the same count get the same rank. So a clinic can show more than 3 rows. This is correct: a tie at place 3 is also "a busiest hour". `row_number()` stops at 3 rows, but it selects one of the tied hours at random. (`d3/03`, Q4)
-45. **How do you add `booking_channel` to a table with data?**
+44. **How do you add `booking_channel` to a table with data?**
     Not with one `ALTER TABLE … ADD COLUMN … NOT NULL`: it fails on the old rows. The AI "fix" (one `UPDATE` in one transaction) locked the bookings for 46 s on 1 million rows and gave all old rows a false value. We use expand → backfill → contract: a nullable column and a trigger (32 ms), old rows = `unknown` in batches of 10,000, then `SET NOT NULL` without a table scan. (`d6/02`, `d6/01` entry 9)

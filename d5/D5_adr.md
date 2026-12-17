@@ -70,7 +70,7 @@ The twist: notes are free text and sensitive (Thai PDPA: health data). Treating 
 | **3. Separate table + `GRANT` + RLS + one role for each doctor** | Doctors see only own patients; heads read the clinic's notes but cannot edit; the app sees one patient; the real login cannot be faked | One role per doctor; more policies to test |
 
 ### Decision
-**Option 3:** only it enforces "treating doctor only" inside the database, so it holds when the app has a bug. `medical_note_versions` keeps each old text; no role can delete. D2 tests 28–44, 73, 74 and 79 show each rule.
+**Option 3:** only it enforces "treating doctor only" inside the database, so it holds when the app has a bug. `medical_note_versions` keeps each old text; no role can delete.
 
 ### Consequences
 **Easier:** rules hold with app bugs and SQL tools. **Harder:** a role for each new doctor, `LOGIN` removed when a doctor leaves; the app must set `app.patient_id` correctly; each policy tested as each role. **Operate:** nobody works as the owner (it ignores RLS); backups need the same protection; watch the RLS cost in `EXPLAIN` (index on `medical_notes.appointment_id`, D3). **Revisit when:** referrals (a doctor needs notes before the first booking), sharing notes with another clinic, or a law requiring a log of each read (audit table).

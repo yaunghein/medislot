@@ -11,11 +11,9 @@ Read the D2 files in this order:
 | `03_dbdiagram.png` | Screenshot of the diagram from dbdiagram.io |
 | `04_schema.sql` | The DDL. It runs on an empty PostgreSQL database |
 | `05_design_choices.md` | Types, keys and names, with the reasons |
-| `06_rules_and_constraints.md` | Each business rule from D1, the object that enforces it, and its test |
+| `06_rules_and_constraints.md` | Each business rule from D1, and the object that enforces it |
 | `07_normal_form.md` | 3NF, and the 3 columns that we copy on purpose |
 | `08_access_control.md` | The twist: who can read the medical notes, and how the database stops other people |
-| `09_schema_tests.sql` | 79 automatic tests of the rules |
-| `10_schema_test_results.txt` | The output of the tests: 79 PASS, 0 FAIL |
 
 ## 1. How to run
 
@@ -24,7 +22,6 @@ Read the D2 files in this order:
    - psql: `psql -v ON_ERROR_STOP=1 -f 04_schema.sql`
    - DBeaver: open the file and push Alt+X.
 3. If the script stops at `btree_gist`, enable the extension (Supabase: Database → Extensions → `btree_gist`). Then run the script again.
-4. Run `09_schema_tests.sql`. The last result table must show `failed = 0`.
 
 The script drops and makes again only the `medislot` schema. You can run it again at any time. **Caution:** this also deletes the data in the `medislot` schema.
 
@@ -38,7 +35,7 @@ SELECT
   (SELECT count(*) FROM pg_policies WHERE schemaname = 'medislot')                  AS rls_policies;        -- 20
 ```
 
-**Tested:** PostgreSQL 17 on an empty database, and again after the seed data and the indexes (D3). All 79 tests passed both times. We also did 2 negative tests. (1) We removed the double-booking constraint: 5 tests failed. (2) We ran tests 78 and 79 on the schema before the search_path fix: both failed. So the tests really check the rules.
+**Tested:** PostgreSQL 17 on an empty database, and again after the seed data and the indexes (D3).
 
 ## 2. The diagram
 

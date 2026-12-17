@@ -37,11 +37,11 @@ Some columns are also keys: `license_no`, `db_user`, `lower(email)`, `type_code`
 
 | Column | Source | Reason | Control |
 |---|---|---|---|
-| `appointments.doctor_id` | `shifts.doctor_id` | The `EXCLUDE` constraint can use only columns in the same row. It must have the doctor. | The composite FK `(shift_id, doctor_id)` stops a wrong doctor (test 7). |
+| `appointments.doctor_id` | `shifts.doctor_id` | The `EXCLUDE` constraint can use only columns in the same row. It must have the doctor. | The composite FK `(shift_id, doctor_id)` stops a wrong doctor. |
 | `appointments.ends_at` | `starts_at` + type duration | The `EXCLUDE` constraint must have the full time range in the same row. | The trigger calculates the value for each insert and update. No role can send it. |
 | `appointments.price_thb` | Not a copy. It is the price at the time of the booking. | List prices change. Old bookings keep their old price. S03 uses the same method for `unit_price`. | The trigger sets the value at insert. No role can send it or change it. |
 
-`payments.amount_thb` has the same reason as `price_thb`. It is the amount of one money event. The trigger sets it, so it agrees with the booking (test 53).
+`payments.amount_thb` has the same reason as `price_thb`. It is the amount of one money event. The trigger sets it, so it agrees with the booking.
 
 ## 5. Data that we do not store
 

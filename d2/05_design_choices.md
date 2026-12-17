@@ -51,7 +51,7 @@ When a length or a format is a real rule, we use a `CHECK`. A `CHECK` gives the 
 - Tables: plural, `snake_case` (`appointments`, `medical_notes`).
 - Keys: `<singular table>_id` (`appointment_id`). A foreign key has the same name as the key that it refers to.
 - Moments end in `_at` (`starts_at`, `booked_at`). Money ends in `_thb`.
-- Constraints that tests use have clear names (`appointments_no_double_booking`, `shifts_on_15_min_grid`). The error message then says which rule failed.
+- Constraints have clear names (`appointments_no_double_booking`, `shifts_on_15_min_grid`). The error message then says which rule failed.
 
 ## 4. Constraint, trigger or function?
 
@@ -77,7 +77,7 @@ CONSTRAINT appointments_no_double_booking
 ```
 
 - It means: for the same doctor (`=`), two time ranges must not overlap (`&&`). Cancelled rows do not count.
-- `UNIQUE (doctor_id, starts_at)` does not find overlaps. A 15-minute visit at 10:15 starts at a different time from a 60-minute visit at 10:00, but the two overlap. `EXCLUDE` stops this (test 2).
-- A range is `[start, end)`. So 10:00–11:00 and 11:00–11:15 can follow each other (test 3).
+- `UNIQUE (doctor_id, starts_at)` does not find overlaps. A 15-minute visit at 10:15 starts at a different time from a 60-minute visit at 10:00, but the two overlap. `EXCLUDE` stops this.
+- A range is `[start, end)`. So 10:00–11:00 and 11:00–11:15 can follow each other.
 - `btree_gist` is the extension that lets `=` on an integer and `&&` on a range be in one GiST index.
 - **Under concurrency:** two sessions can insert rows that overlap at the same time. Then the second session waits. When the first commits, the second gets an error. The application needs no special check (D4 shows this with two sessions).

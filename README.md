@@ -1,60 +1,54 @@
-# MediSlot: clinic appointment booking database
+# MediSlot: clinic appointment booking database (v2)
 
-CS206BKK (Basics of Databases) final project, Harbour.Space Bangkok, December 2026.
-Case 1: a network of 6 private clinics in Bangkok. Patients book doctors, doctors work shifts at different
-clinics, appointments are 15, 30 or 60 minutes long. Everything lives in one PostgreSQL database.
+CS206BKK Basics of Databases, final project, Case 1. Harbour.Space Bangkok, December 2026.
 
-- **Critical write:** two patients book the same doctor's time at the same moment; exactly one succeeds
-  (an `EXCLUDE` constraint on doctor + time range).
-- **Twist:** medical notes are sensitive: separate table, `GRANT` per role, row-level security, one
-  database role per doctor.
+MediSlot is a network of 6 private clinics in Bangkok. Patients book doctors. Doctors work shifts at different clinics. Appointments are 15, 30 or 60 minutes long. All data is in one PostgreSQL database.
 
-## Deliverables
+- **Critical write:** two patients book the same doctor's time at the same moment. Exactly one booking succeeds. An `EXCLUDE` constraint on doctor + time range enforces this.
+- **Twist:** medical notes are sensitive. They are in a separate table, behind `GRANT` and row-level security, with one database role for each doctor.
 
-| # | Deliverable | Where |
+All documents use ASD-STE100 Simplified Technical English (refer to D6, entry 10).
+
+## Folders
+
+Each folder is one deliverable. In each folder, read the files in the order of their numbers.
+
+| Folder | Deliverable | Start with |
 |---|---|---|
-| D1 | Requirements (2 pages) | [docs/D1_requirements.md](docs/D1_requirements.md) ([PDF](docs/D1_requirements.pdf)), all assumptions in [docs/assumptions.md](docs/assumptions.md) |
-| D2 | Schema: diagram, DBML, mapping, rules, normal form | [schema/D2_schema.md](schema/D2_schema.md) ([PDF](schema/D2_schema.pdf)), [schema/schema.sql](schema/schema.sql), [schema/schema.dbml](schema/schema.dbml), [schema/dbdiagram.png](schema/dbdiagram.png) |
-| D3 | Data and queries | [data/](data/) and [queries/](queries/) (in progress) |
-| D4 | Critical write, two-session test | [demo/](demo/) (in progress; the rule itself is shown in `live_demo.sql`, section 2) |
-| D5 | Architecture decision records | [docs/D5_adr.md](docs/D5_adr.md) ([PDF](docs/D5_adr.pdf)) |
-| D6 | AI log | [docs/D6_ai_log.md](docs/D6_ai_log.md) |
-| D7 | Slides | [slides/](slides/) (in progress) |
+| `d1/` | Requirements | `d1/01_requirements.md` |
+| `d2/` | Schema: DBML, diagram, `schema.sql`, rules, 3NF, access control | `d2/01_schema_overview.md` |
+| `d3/` | Seed data, the 8 queries with checks, indexes, `EXPLAIN ANALYZE` | `d3/01_data_and_queries_overview.md` |
+| `d4/` | The critical write and the two-session tests | `d4/01_critical_write.md` |
+| `d5/` | Architecture decision records | `d5/D5_adr.md` (PDF: `d5/D5_adr.pdf`) |
+| `d6/` | AI log (16 entries) | `d6/01_ai_log.md` |
+| `d7/` | Slide script, slides, defence questions, twist live demo | `d7/01_slide_script.md` |
 
-Defence preparation: [docs/defence_notes.md](docs/defence_notes.md).
+## How to run all files
 
-## Tables
+Use PostgreSQL 14 or later. Run each file as the database owner (`postgres`).
 
-`clinics`, `doctors`, `patients`, `appointment_types`, `shifts` (doctor ↔ clinic), `appointments`
-(the main event table, patient ↔ doctor), `medical_notes`, `medical_note_versions` (edit history),
-`payments` (a ledger: paid, failed, refunded).
+| Step | File | Expected result |
+|---|---|---|
+| 1 | `d2/04_schema.sql` | No errors. 9 tables, 4 `EXCLUDE` constraints, 20 RLS policies |
+| 2 | `d3/02_seed.sql` | ~180,000 appointments (~400 each weekday, as in D1). It takes about 2 minutes. The last table shows a count for each scenario |
+| 3 | `d3/06_indexes.sql` | 3 indexes |
+| 4 | `d3/03_queries.sql` | 8 answers. All 8 checks return `ok = t` |
+| 5 | `d4/04_two_session_test.sh` | Test 1: B waits, then gets error `23P01`. 1 booking |
 
-![MediSlot ER diagram](schema/dbdiagram.png)
+Example with psql:
 
-## How to run
+```bash
+export PGHOST=localhost PGUSER=postgres
+psql -v ON_ERROR_STOP=1 -f d2/04_schema.sql
+psql -v ON_ERROR_STOP=1 -f d3/02_seed.sql
+psql -v ON_ERROR_STOP=1 -f d3/06_indexes.sql
+psql -v ON_ERROR_STOP=1 -f d3/03_queries.sql
+cd d4 && PSQL="psql" ./04_two_session_test.sh
+```
 
-Tested on PostgreSQL 16 and on Supabase, using DBeaver.
-
-1. Open `schema/schema.sql` on your database connection and run it as a script (DBeaver: Alt+X).
-   It drops and recreates only the `medislot` schema, so it can be re-run.
-   If it fails on `btree_gist`, enable that extension (Supabase: Database → Extensions) and run it again.
-2. Check: 9 tables, 4 `EXCLUDE` constraints, and the RLS policies:
-   ```sql
-   SELECT
-     (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'medislot') AS tables,
-     (SELECT count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace
-        WHERE n.nspname = 'medislot' AND c.contype = 'x') AS exclude_constraints,
-     (SELECT count(*) FROM pg_policies WHERE schemaname = 'medislot') AS rls_policies;
-   ```
-3. Run `demo/live_demo.sql` one section at a time. Some statements are meant to fail (each has a comment
-   saying why); in DBeaver choose "Ignore". The demo removes its own data at the end.
-
-On Supabase you log in as `postgres`, the table owner, which bypasses row-level security. The demo uses
-`SET ROLE` to act as a doctor, reception or the patient app.
+On Supabase: enable the `btree_gist` extension first (Database → Extensions).
 
 ## Security notes
 
-- Roles: `doctor_role` (plus one role per doctor), `reception_role`, `analyst_role`, `patient_app_role`.
-  No role can delete anything.
-- No passwords are stored in our tables, and no connection strings or keys are committed to this repository
-  (see `.gitignore`).
+- Roles: `doctor_role` (+ one role for each doctor), `reception_role`, `analyst_role`, `patient_app_role`. No role can delete.
+- Our tables keep no passwords. This repository has no connection strings or keys.

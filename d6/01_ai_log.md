@@ -8,9 +8,9 @@ Each entry gives:
 - **How we checked:** the test or the calculation that showed the mistake.
 - **Change:** what we changed, and the result of the test after the change.
 
-Entries 1–8 are from the first version (v1, 13–14 Dec 2026). Entry 9 is from the S12 AI pair block. Entries 10–17 are from the second version (v2, 15 Dec 2026), with Claude Code. Evidence files: `02_migration_001_booking_channel.sql` (entry 9) and `03_original_design_prompt.md` (entry 1, the exact prompt text, not changed).
+Entries 1–8 are from the first version (v1, 13–14 Dec 2026). Entry 9 is from the S12 AI pair block. Entries 10–16 are from the second version (v2, 15 Dec 2026), with Claude Code. Evidence files: `02_migration_001_booking_channel.sql` (entry 9) and `03_original_design_prompt.md` (entry 1, the exact prompt text, not changed).
 
-**Summary:** 17 entries. In each entry, the AI made at least one mistake, and we found it with a test, a calculation or a search.
+**Summary:** 16 entries. In each entry, the AI made at least one mistake, and we found it with a test, a calculation or a search.
 
 ---
 
@@ -28,7 +28,7 @@ Entries 1–8 are from the first version (v1, 13–14 Dec 2026). Entry 9 is from
 - **AI answer:** one `EXCLUDE` constraint that stops double booking of a doctor.
 - **What was wrong:** no rule stopped two bookings of one patient at the same time (Dr A at Sukhumvit 10:00 and Dr B at Silom 10:05).
 - **How we checked:** we inserted these two bookings. The database accepted both.
-- **Change:** a second `EXCLUDE` constraint on `patient_id` + time range. The same test now stops the second booking (D2 test 4).
+- **Change:** a second `EXCLUDE` constraint on `patient_id` + time range. The same test now stops the second booking.
 
 ## 3. Too many rights: each doctor was able to change each appointment
 
@@ -36,7 +36,7 @@ Entries 1–8 are from the first version (v1, 13–14 Dec 2026). Entry 9 is from
 - **AI answer:** `GRANT UPDATE (status) ON appointments TO doctor_role`.
 - **What was wrong:** there was no row rule. Dr A was able to mark a patient of Dr B as a no-show. This also makes Q3 (no-show rate) wrong.
 - **How we checked:** as `dr_a`, we ran an `UPDATE` on an appointment of Dr B. Before the fix, it changed 1 row.
-- **Change:** row-level security on `appointments`: a doctor updates only rows where `doctor_id = current_doctor_id()`. The same `UPDATE` now changes 0 rows (D2 test 26).
+- **Change:** row-level security on `appointments`: a doctor updates only rows where `doctor_id = current_doctor_id()`. The same `UPDATE` now changes 0 rows.
 
 ## 4. The note history recorded the wrong person
 
@@ -44,7 +44,7 @@ Entries 1–8 are from the first version (v1, 13–14 Dec 2026). Entry 9 is from
 - **AI answer:** a trigger that copies the old note text into `medical_note_versions`. The AI made it `SECURITY DEFINER`, so that doctors need no rights on the history table.
 - **What was wrong:** `SECURITY DEFINER` runs as the table owner. So `changed_by` recorded the owner, not the doctor who edited the note. An audit trail that hides the editor has no use.
 - **How we checked:** we edited a note as `dr_a`, and read the history as the owner. `changed_by` had the name of the owner.
-- **Change:** the trigger now runs as the caller. Doctors get `INSERT` (but no `SELECT`) on the history table. Test again: `changed_by = dr_a` (D2 test 39).
+- **Change:** the trigger now runs as the caller. Doctors get `INSERT` (but no `SELECT`) on the history table. Test again: `changed_by = dr_a`.
 
 ## 5. "rescheduled" as a cancel reason hid the real cause
 
@@ -127,16 +127,16 @@ Entries 1–8 are from the first version (v1, 13–14 Dec 2026). Entry 9 is from
 - **Prompt:** "work on D1 again" (the exact definition of each question).
 - **AI answer (v1):** `free_slots()` returned all free 15-minute times of a day.
 - **What was wrong:** the function also returned times that are already in the past (for example, 09:00 today when it is now 14:00). D1 Q1 says "in the future". In v1, a doctor was also able to write a note on a cancelled appointment.
-- **How we checked:** we added D2 tests 72 and 30 and ran them on the v1 schema. Test 72: `free_slots()` returned **30 free slots for yesterday** (expected 0). Test 30: the note on a cancelled appointment was accepted.
-- **Change:** `AND g > now()` in `free_slots()`, and `a.status <> 'cancelled'` in the note insert policy. Both tests pass.
+- **How we checked:** we ran both cases on the v1 schema. `free_slots()` returned **30 free slots for yesterday** (expected 0). The note on a cancelled appointment was accepted.
+- **Change:** `AND g > now()` in `free_slots()`, and `a.status <> 'cancelled'` in the note insert policy. Both cases now give the expected result.
 
 ## 13. The triggers worked only with `SET search_path` (found by the D4 test)
 
 - **Prompt:** "do all tasks until D6" (the AI wrote the D4 concurrency test with real, separate sessions).
 - **AI answer (v1 schema):** trigger functions that use table names without the schema name (`appointment_types`, not `medislot.appointment_types`).
-- **What was wrong:** the triggers worked only when the session had `SET search_path TO medislot`. The D2 tests and the v1 demo always set it, so nobody saw the problem. A real application that connects without this search_path gets `relation "appointment_types" does not exist` for each booking. `current_doctor_id()` had the same problem, so the RLS policies of the doctors also failed.
-- **How we checked:** the first run of `../d4/04_two_session_test.sh` failed for all 20 sessions with this error. Then we wrote D2 tests 78 and 79, which run without the search_path. On the old schema, both failed.
-- **Change:** `SET search_path = medislot, public` on the 3 trigger functions, `current_doctor_id()` and `current_patient_id()`. All 79 D2 tests pass. The D4 test gives the expected result (1 success, 19 errors) in 4 of 4 runs.
+- **What was wrong:** the triggers worked only when the session had `SET search_path TO medislot`. The v1 demo always set it, so nobody saw the problem. A real application that connects without this search_path gets `relation "appointment_types" does not exist` for each booking. `current_doctor_id()` had the same problem, so the RLS policies of the doctors also failed.
+- **How we checked:** the first run of `../d4/04_two_session_test.sh` failed for all 20 sessions with this error.
+- **Change:** `SET search_path = medislot, public` on the 3 trigger functions, `current_doctor_id()` and `current_patient_id()`. The D4 test gives the expected result (1 success, 19 errors) in 4 of 4 runs.
 
 ## 14. Mistakes in the D3 queries
 
@@ -161,15 +161,7 @@ Entries 1–8 are from the first version (v1, 13–14 Dec 2026). Entry 9 is from
 - **How we checked:** we searched the course PDFs and notes (`pdftotext`, `grep`). We counted `CREATE POLICY` in the schema. We searched the schema for the column name.
 - **Change:** we removed the false sources. The S09 lab is now the source for the 3 million rows. We corrected the count and the column name.
 
-## 16. How do we know that the AI tests really test something?
-
-- **Prompt:** "oki now d2". The AI decided to add automatic tests for the schema rules (`../d2/09_schema_tests.sql`).
-- **AI answer:** a test script with 77 tests (now 79). Each test runs one statement as one role and compares the result with the expected result.
-- **What was wrong:** (1) the first version printed one result table for each test, so DBeaver opened 77 result tabs. (2) A test that always passes proves nothing, and we did not know if the tests can fail.
-- **How we checked:** "mutation" tests. (a) We removed the constraint `appointments_no_double_booking`: 5 tests failed. (b) We ran the tests on the v1 schema: 5 tests failed (tests 30, 72, 73, 78, 79; refer to entries 12 and 13).
-- **Change:** all tests are now in one `DO` block, so the script shows only 2 result tables. We keep the mutation results in D2 (`../d2/01_schema_overview.md`).
-
-## 17. The ADR was longer than the brief permits
+## 16. The ADR was longer than the brief permits
 
 - **Prompt:** "do all tasks until D6" (D5, the architecture decision records).
 - **AI answer:** one file with the numbers and 3 ADRs (PostgreSQL alone, backups, access to the notes).

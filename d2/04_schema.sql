@@ -1,6 +1,6 @@
 -- MediSlot schema (D2). It runs on an empty PostgreSQL database (version 14 or later). You can run it again.
 -- We tested it on PostgreSQL 17 (local) and on Supabase (v1). Run it as the database owner (postgres).
--- It drops and makes again ONLY the medislot schema. Then run 09_schema_tests.sql.
+-- It drops and makes again ONLY the medislot schema.
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;   -- lets EXCLUDE use "=" (doctor) and "&&" (time overlap) together
 

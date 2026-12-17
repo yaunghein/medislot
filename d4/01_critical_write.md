@@ -78,9 +78,8 @@ Extract from test 1 (`05_test_output.txt`):
 The first run of the test failed for a different reason: `relation "appointment_types" does not exist`.
 
 - The trigger functions used table names without the schema name. They worked only when the session had `SET search_path TO medislot`.
-- The D2 tests and the v1 demo always set the search_path, so they did not find the problem. The D4 test connects as a real application does, without this search_path.
+- The v1 demo always set the search_path, so it did not find the problem. The D4 test connects as a real application does, without this search_path.
 - **Fix:** each function in `../d2/04_schema.sql` now has `SET search_path = medislot, public`.
-- We added D2 tests 78 and 79, which run without the search_path. They failed on the old schema and pass on the new schema.
 - D6 entry 13 has the details.
 
 ## 5. Other writes that change a slot

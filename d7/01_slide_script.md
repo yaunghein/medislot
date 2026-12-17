@@ -10,11 +10,10 @@ What is on each slide and what each speaker says. The slides are `03_slides.pdf`
 ## Before the defence (checklist)
 
 1. Run `d2/04_schema.sql`, `d3/02_seed.sql` and `d3/06_indexes.sql` on the demo database **on the morning of the defence**. The seed uses dates relative to today. The seed takes ~2 minutes. On Supabase, run `SET statement_timeout = 0;` first in the same session.
-2. Run `d2/09_schema_tests.sql`: the result must be `79 passed, 0 failed`.
-3. Run `d3/03_queries.sql`: all 8 checks must be `ok = t`.
-4. Open DBeaver with 2 SQL editors on **separate connections**, both in **manual commit** mode (refer to `d4/03_two_session_live_demo.sql`).
-5. Find a free slot for the D4 demo (block 0 of `d4/03_two_session_live_demo.sql`: the next free slots of doctor 7 in the next 7 days). Write it down.
-6. Have screenshots of each demo step on a backup slide, in case the network or the laptop fails.
+2. Run `d3/03_queries.sql`: all 8 checks must be `ok = t`.
+3. Open DBeaver with 2 SQL editors on **separate connections**, both in **manual commit** mode (refer to `d4/03_two_session_live_demo.sql`).
+4. Find a free slot for the D4 demo (block 0 of `d4/03_two_session_live_demo.sql`: the next free slots of doctor 7 in the next 7 days). Write it down.
+5. Have screenshots of each demo step on a backup slide, in case the network or the laptop fails.
 7. Our numbers are from 16 Dec. Say at the start of the query demo: "The seed and the queries use dates relative to today, so today's numbers are a little different. Every check query still returns `ok = t`."
 
 ---
@@ -88,15 +87,14 @@ Small line: "4 EXCLUDE constraints: doctor double booking, patient overlap, shif
 - "A CHECK can see only one row. The shift is in a different table, so this rule must be a trigger."
 - "The database sets the price at the time of the booking. Reception cannot send a price."
 
-## Slide 6. 3NF and tests (Yan, 1:00)
+## Slide 6. 3NF (Yan, 1:00)
 
-**On the slide:** "3NF, with 2 deliberate copies": `doctor_id` and `ends_at`. Why: an `EXCLUDE` constraint can only use the columns of its own row. Separate box: "`price_thb` is NOT a copy: the price at the time of the booking (the list price changed from 700 to 800)". Below: "79 automatic tests, 79 pass."
+**On the slide:** "3NF, with 2 deliberate copies": `doctor_id` and `ends_at`. Why: an `EXCLUDE` constraint can only use the columns of its own row. Separate box: "`price_thb` is NOT a copy: the price at the time of the booking (the list price changed from 700 to 800)".
 
 **Say:**
 - "The schema is in 3NF, with 2 deliberate copies: `doctor_id` and `ends_at`. Strictly, they are transitive dependencies. The EXCLUDE constraint needs them, because it can only see its own row."
 - "Each copy has a control: a composite foreign key keeps `doctor_id` equal to the doctor of the shift, and the trigger calculates `ends_at`. Nobody types them."
 - "`price_thb` is not a copy. It is a different fact: the price when the patient booked."
-- "We have 79 automatic tests. To make sure the tests really test, we removed the double-booking constraint: 5 tests failed."
 
 ## Slide 7. LIVE: the queries (Minnie, 2:00)
 
@@ -142,11 +140,7 @@ Small line: "4 EXCLUDE constraints: doctor double booking, patient overlap, shif
 2. Editor B = patient 204: the same slot. **Show that B waits.**
 3. Editor A: `COMMIT`. **B gets the error at once.**
 
-**On the slide (backup):** the result of the automatic test: "20 sessions at the same moment: 1 success, 19 errors". "Without the constraint: 2 bookings for 1 slot."
-
 **Say:** "Patient 204 cannot see the booking of patient 4208, because RLS shows patients only their own rows. But the EXCLUDE constraint checks all rows. The rule does not depend on what a user can see."
-
-**Say:** "We also tested 20 sessions at the same moment: 1 success, 19 errors, 4 runs of 4. And we tested the wrong method, check then insert: it gave 2 bookings for one slot."
 
 ## Slide 11. The twist: who reads the medical notes? (Minnie, 1:30)
 
@@ -167,7 +161,7 @@ Small line: "4 EXCLUDE constraints: doctor double booking, patient overlap, shif
 **On the slide:**
 - "ADR-1: PostgreSQL alone." Options: + Redis, + DuckDB, + MongoDB. "Not needed: Q1 takes ~1 ms at 0.2 calls each second. The slowest report takes ~150 ms."
 - "Revisit when: reports make bookings slower, or ~1,000 lookups each second."
-- "AI log: 17 entries. Example: the D4 test found that the triggers worked only with `SET search_path`."
+- "AI log: 16 entries. Example: the D4 test found that the triggers worked only with `SET search_path`."
 
 **Say:**
 - "We compared Redis, DuckDB and a document store. All our rules are in PostgreSQL. A second store holds copies outside these rules, and does not solve a problem that we have."

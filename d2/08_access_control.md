@@ -22,8 +22,8 @@
 | Layer | Method | Effect |
 |---|---|---|
 | 1. Separate table | The notes are in `medical_notes`, not in `appointments` | We can lock the notes table alone. A user who reads appointments does not see notes. |
-| 2. `GRANT` for each role | Reception and analysts get no rights on `medical_notes` | They get "permission denied" (tests 43, 44). |
-| 3. Row-level security (RLS) | A policy checks each row for the current user | A doctor sees only the rows of own patients (tests 32–37). |
+| 2. `GRANT` for each role | Reception and analysts get no rights on `medical_notes` | They get "permission denied". |
+| 3. Row-level security (RLS) | A policy checks each row for the current user | A doctor sees only the rows of own patients. |
 
 ## 3. How the database knows the doctor
 
@@ -39,7 +39,7 @@ A doctor cannot act as a different doctor. PostgreSQL sets `current_user` at log
 1. Patients do not connect to the database. The app connects as `patient_app_role`.
 2. After the patient logs in to the app, the app sets `app.patient_id` in the session.
 3. The function `current_patient_id()` reads this value.
-4. The RLS policies show only the rows of this patient. If the value is not set, the app sees no rows (test 77).
+4. The RLS policies show only the rows of this patient. If the value is not set, the app sees no rows.
 
 **Risk:** the app must set the correct `app.patient_id`. The app server must check the patient login before it sets the value.
 
@@ -70,17 +70,17 @@ No role has `DELETE` on any table.
 1. The author edits a note.
 2. The trigger `medical_notes_keep_version` copies the old text into `medical_note_versions`.
 3. The database sets `changed_by` to the login of the author. Nobody can type it.
-4. Doctors can add a row to the history, but they cannot read the history (test 40).
-5. An RLS policy accepts a history row only if it is the current text of the note. So a doctor cannot add a fake entry (test 41).
+4. Doctors can add a row to the history, but they cannot read the history.
+5. An RLS policy accepts a history row only if it is the current text of the note. So a doctor cannot add a fake entry.
 
-The trigger runs with the rights of the editor, not of the owner. So `changed_by` records the real editor (test 39). D6 entry 4 explains this error in v1.
+The trigger runs with the rights of the editor, not of the owner. So `changed_by` records the real editor. D6 entry 4 explains this error in v1.
 
 ## 8. Other personal data
 
 | Data | Protection |
 |---|---|
-| Patient name, phone, email, date of birth | Analysts get a column `GRANT` for only `patient_id` and `registered_at` (test 45). The app sees only its own patient row. |
-| Doctor licence number and login | The app reads only `doctor_id`, `full_name` and `specialty` (test 68). |
+| Patient name, phone, email, date of birth | Analysts get a column `GRANT` for only `patient_id` and `registered_at`. The app sees only its own patient row. |
+| Doctor licence number and login | The app reads only `doctor_id`, `full_name` and `specialty`. |
 | Who booked a slot | `free_slots()` returns only times and the clinic. It does not return patient data. |
 
 ## 9. Limits
