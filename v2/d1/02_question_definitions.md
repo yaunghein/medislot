@@ -98,7 +98,7 @@ This file gives one exact definition for each question. The queries in D3 must u
 |---|---|
 | Input | Optional: a period (by the start of the appointment) |
 | Output | In total and for each type: number of visits, average wait (days), median wait (days), share of walk-ins (%) |
-| Formula | start − booking time (`starts_at − booked_at`) |
-| Counted | Visits only (status `completed`) |
+| Formula | waiting time = the start of the visit (`starts_at`) − the time when the appointment was booked (`booked_at`) |
+| Counted | Completed visits only (status `completed`). Cancelled appointments, no-shows and future bookings are not counted |
 | Edge cases | A walk-in (booked less than 30 minutes before the start) has a wait of about 0. For a reschedule, the wait starts at the booking of the new appointment |
 | Who asks | Manager / analyst |

@@ -14,14 +14,18 @@
 -- Patients 4208 and 204 have no other future booking, so only the DOCTOR rule can stop them.
 
 -- =====================================================================
--- 0. (editor A, owner, one time) find a free 15-minute slot of doctor 7, the day after tomorrow
+-- 0. (editor A, owner, one time) find the next free 15-minute slots of doctor 7
+--    (Q1 function, called for each of the next 7 days; at least 1 hour from now, so the
+--    slot does not start during the demo). Copy the first slot_start: that is :slot.
 -- =====================================================================
 SET search_path TO medislot, public;
-SELECT slot_start, clinic
-FROM free_slots(7, (now() AT TIME ZONE 'Asia/Bangkok')::date + 2, 'consultation')
+SELECT f.slot_start, f.clinic
+FROM generate_series((now() AT TIME ZONE 'Asia/Bangkok')::date,
+                     (now() AT TIME ZONE 'Asia/Bangkok')::date + 6, interval '1 day') AS d
+CROSS JOIN LATERAL free_slots(7, d::date, 'consultation') AS f
+WHERE f.slot_start > now() + interval '1 hour'
+ORDER BY f.slot_start
 LIMIT 3;
--- If this is empty, doctor 7 has no shift on that day (for example a Saturday). Change + 2 to + 1 or + 4.
--- On Friday 18 Dec, + 2 = Sunday 20 Dec: doctor 7 has a short Sunday shift, so there are slots.
 
 -- =====================================================================
 -- 1. EDITOR A = patient 4208 logs in to the app and books. Do NOT commit yet.

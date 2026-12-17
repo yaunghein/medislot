@@ -87,15 +87,15 @@ Entries 1–8 are from the first version (v1, 13–14 Dec 2026). Entry 9 is from
 
 ## 9. A migration that blocks all bookings (S12 AI pair block)
 
-- **Prompt:** the S12 prompt: "Write a Postgres migration for this, for a table that already has 1 million rows." The change: add a NOT NULL column `booking_channel` to `appointments`. *(Team: please check the exact prompt and the 46 s measurement. They come from the comments in the v1 migration file.)*
+- **Prompt:** "Write a Postgres migration that adds a NOT NULL booking_channel ('app','reception') column to appointments, for a table that already has 1 million rows." (S12 AI pair block, 15 Dec 2026. Test data: 1,000,000 appointments, PostgreSQL 17, a local test copy.)
 - **AI answer:** `ALTER TABLE appointments ADD COLUMN booking_channel TEXT NOT NULL`. When this failed, the AI gave a "fix": `UPDATE appointments SET booking_channel = 'reception'` and `SET NOT NULL`, in one transaction.
 - **What was wrong:**
   - the first version fails on the old rows (they get NULL);
   - the "fix" gives the false value `reception` to all old rows (we do not know their channel);
   - it writes the full table again and holds an `ACCESS EXCLUSIVE` lock. No booking is possible during this time;
   - the app that runs now breaks between the two deploys.
-- **How we checked:** we ran it on a copy with 1 million rows. The lock took 46 s.
-- **Change:** expand → backfill → contract (S12). Add a nullable column. Fill old rows with `unknown` in batches of 10,000. Then `SET NOT NULL` with a validated `CHECK` (no full scan). A trigger sets the channel from the role, so nobody can type a false channel (same idea as entry 8). File: `02_migration_001_booking_channel.sql`. We ran it again on the v2 schema with the seed data: it works, and all 44,732 old rows got `unknown`.
+- **How we checked:** we ran both AI versions on the copy with 1,000,000 rows. The first version failed (`column "booking_channel" contains null values`). The "fix" held the `ACCESS EXCLUSIVE` lock for 46 s, and the table grew from 187 MB to 223 MB (all rows written again). We also booked as the old app (no value: not-null violation) and as the new app (with a value: `permission denied`, because of our column-level GRANTs).
+- **Change:** expand → backfill → contract (S12). Add a nullable column. Fill old rows with `unknown` in batches of 10,000. Then `SET NOT NULL` with a validated `CHECK` (no full scan). A trigger sets the channel from the role, so nobody can type a false channel (same idea as entry 8). File: `02_migration_001_booking_channel.sql`. Expand took 32 ms and contract 0.3 s on the 1,000,000-row copy. We ran it again on the v2 schema with the small seed (`busy_knob = 0.33`): it works, and all 44,732 old rows got `unknown`.
 
 ## 10. We use Simplified Technical English for all documents
 

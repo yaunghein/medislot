@@ -56,6 +56,8 @@ The brief does not give all the facts. This file lists the facts that we decided
 6. The database sets the amount (the booked price, or the paid amount for a refund). Staff do not type it. (DB)
 7. Insurance companies pay at night (01:00–03:00 Bangkok time). So a payment on the 1st day of a month is in the previous month in UTC. Q5 uses the Bangkok month.
 8. A completed visit without a paid row is unpaid. Q5 does not count it as revenue.
+9. Insurance is a payment method (`method = 'insurance'`), with status `paid` as the other methods. We do not keep insurance companies or claims (no table for them).
+10. A refund returns money that the patient paid after the visit (for example a wrong charge or a complaint). The paid row stays, and the refund is a new row. We do not keep the reason for a refund (no `refund_reason` column). This is a limit.
 
 ## 5. Patients, notes and access
 

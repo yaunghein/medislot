@@ -21,7 +21,7 @@ Each folder is one deliverable. In each folder, read the files in the order of t
 | `d4/` | The critical write and the two-session tests | `d4/01_critical_write.md` |
 | `d5/` | Architecture decision records | `d5/D5_adr.md` (PDF: `d5/D5_adr.pdf`) |
 | `d6/` | AI log (17 entries) | `d6/01_ai_log.md` |
-| `d7/` | Slide script and practice questions (draft) | `d7/01_slide_script.md` |
+| `d7/` | Slide script, slides, defence questions, twist live demo | `d7/01_slide_script.md` |
 
 ## How to run all files
 
