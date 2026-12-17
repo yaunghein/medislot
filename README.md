@@ -16,12 +16,12 @@ Each folder is one deliverable. In each folder, read the files in the order of t
 | Folder | Deliverable | Start with |
 |---|---|---|
 | `d1/` | Requirements | `d1/01_requirements.md` |
-| `d2/` | Schema: DBML, diagram, `schema.sql`, rules, 3NF, access control | `d2/01_schema_overview.md` |
+| `d2/` | Schema: DBML, diagram, `04_schema.sql`, rules, 3NF, access control | `d2/01_schema_overview.md` |
 | `d3/` | Seed data, the 8 queries with checks, indexes, `EXPLAIN ANALYZE` | `d3/01_data_and_queries_overview.md` |
-| `d4/` | The critical write and the two-session tests | `d4/01_critical_write.md` |
+| `d4/` | The critical write, the two-session tests, backup video of the live demo | `d4/01_critical_write.md` |
 | `d5/` | Architecture decision records | `d5/D5_adr.md` (PDF: `d5/D5_adr.pdf`) |
 | `d6/` | AI log (16 entries) | `d6/01_ai_log.md` |
-| `d7/` | Slide script, slides, defence questions, twist live demo | `d7/01_slide_script.md` |
+| `d7/` | Slide script, slides, defence questions, twist live demo and its backup | `d7/01_slide_script.md` |
 
 ## How to run all files
 

@@ -13,8 +13,8 @@ What is on each slide and what each speaker says. The slides are `03_slides.pdf`
 2. Run `d3/03_queries.sql`: all 8 checks must be `ok = t`.
 3. Open DBeaver with 2 SQL editors on **separate connections**, both in **manual commit** mode (refer to `d4/03_two_session_live_demo.sql`).
 4. Find a free slot for the D4 demo (block 0 of `d4/03_two_session_live_demo.sql`: the next free slots of doctor 7 in the next 7 days). Write it down.
-5. Have screenshots of each demo step on a backup slide, in case the network or the laptop fails.
-7. Our numbers are from 16 Dec. Say at the start of the query demo: "The seed and the queries use dates relative to today, so today's numbers are a little different. Every check query still returns `ok = t`."
+5. Have the backups open, in case the network or the laptop fails: `d4/critical_write_2_bookings_at_same_time.mp4` (critical write) and `d7/05_twist_live_demo_backup.pdf` (twist).
+6. Our numbers are from 16 Dec. Say at the start of the query demo: "The seed and the queries use dates relative to today, so today's numbers are a little different. Every check query still returns `ok = t`."
 
 ---
 
@@ -152,7 +152,7 @@ Small line: "4 EXCLUDE constraints: doctor double booking, patient overlap, shif
 - "Only the author can edit a note. Each old version is kept, with the real editor."
 - "Limit: the owner ignores RLS, so nobody uses the owner account for daily work."
 
-**Do (live, 1 minute):** `d7/05_twist_live_demo.sql`. Reception → permission denied. Notes of patients that doctor 7 never treated: the owner sees them, doctor 7 sees 0. Doctor 7 edits a note of a different doctor → `UPDATE 0`. The patient app → only its own rows.
+**Do (live, 1 minute):** `d7/04_twist_live_demo.sql`. Reception → permission denied. Notes of patients that doctor 7 never treated: the owner sees them, doctor 7 sees 0. Doctor 7 edits a note of a different doctor → `UPDATE 0`. The patient app → only its own rows.
 
 **If asked:** "A treating doctor reads all notes of the patient, also the notes of other doctors. Access starts when the appointment is booked. Both are D1 rules. A stricter version: only patients with a visit in the last N months."
 

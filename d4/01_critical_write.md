@@ -11,6 +11,7 @@ Read the D4 files in this order:
 | `03_two_session_live_demo.sql` | The two-session test, step by step, for the live demo in DBeaver: two patients (4208 and 204) book the same slot in the patient app |
 | `04_two_session_test.sh` | The automatic test: 6 tests with real, separate database sessions at the same time |
 | `05_test_output.txt` | The output of the automatic test |
+| `critical_write_2_bookings_at_same_time.mp4` | Backup video of the live demo (in case the live demo fails) |
 
 ## 1. The solution
 
@@ -87,7 +88,7 @@ The first run of the test failed for a different reason: `relation "appointment_
 | Write | Why it is safe |
 |---|---|
 | Cancel | `UPDATE status = 'cancelled'`. The constraint ignores cancelled rows, so the slot is free again |
-| Reschedule | `reschedule_appointment()` locks the old row, cancels it and inserts the new row. The new row goes through the same constraint. If it fails, the function undoes all steps (D2 tests 17–21) |
+| Reschedule | `reschedule_appointment()` locks the old row, cancels it and inserts the new row. The new row goes through the same constraint. If it fails, the function undoes all steps |
 | Same patient, two doctors at the same time | Second constraint `appointments_no_patient_overlap` |
 | Shifts that overlap | `EXCLUDE shifts_no_overlap` |
 

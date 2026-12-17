@@ -60,7 +60,7 @@ Entries 1–8 are from the first version (v1, 13–14 Dec 2026). Entry 9 is from
 - **AI answer:** `reschedule_appointment()`: cancel the old appointment, book the new one, then set `old.rescheduled_to_id = new id`.
 - **What was wrong:** the patient app called the function. The new booking was saved, but the link was not saved. There was no error. The update policy of the patient app permitted only rows with status `booked`. After the cancel step, the old row was not visible, so the link `UPDATE` changed 0 rows. Q6 then counted the reschedule as a real cancellation.
 - **How we checked:** we ran the function as the patient app role, and looked at the result: old appointment cancelled, `rescheduled_to_id` empty.
-- **Change:** the policy now also permits the link on an own cancelled appointment that has no link yet. The function stops with an error (and undoes all steps) if the link `UPDATE` does not change exactly 1 row. Test again: link saved (D2 tests 75, 76).
+- **Change:** the policy now also permits the link on an own cancelled appointment that has no link yet. The function stops with an error (and undoes all steps) if the link `UPDATE` does not change exactly 1 row. Test again: link saved.
 
 ## 7. Hidden assumptions
 
@@ -83,7 +83,7 @@ Entries 1–8 are from the first version (v1, 13–14 Dec 2026). Entry 9 is from
 - **AI answer (earlier):** table-level `GRANT INSERT` on `appointments` (reception, patient app), `medical_notes` and `medical_note_versions` (doctors). The trigger set `price_thb` only when it was NULL.
 - **What was wrong:** a role was able to send any column. Reception booked a 4,500 THB procedure for 0 THB, with a booking time six months in the past (this breaks Q5 and Q8). A doctor wrote a note with a false date. A doctor added a false history entry "changed by" a different doctor.
 - **How we checked:** we did each attack as the real role on the old schema. All three attacks succeeded.
-- **Change:** column-level `GRANT INSERT`. The roles send only the booking (patient, shift, doctor, type, start) or the note (appointment, text). Defaults and triggers set the prices, times, status and `changed_by`. An RLS policy accepts a history row only if it is the real current text of the note. Test again: all three attacks fail (D2 tests 8, 31, 41).
+- **Change:** column-level `GRANT INSERT`. The roles send only the booking (patient, shift, doctor, type, start) or the note (appointment, text). Defaults and triggers set the prices, times, status and `changed_by`. An RLS policy accepts a history row only if it is the real current text of the note. Test again: all three attacks fail.
 
 ## 9. A migration that blocks all bookings (S12 AI pair block)
 
